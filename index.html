@@ -173,6 +173,24 @@ footer a{color:inherit}
  body.game .house .zone img{height:100%;width:100%;object-fit:contain}
  body.game .talk{position:fixed;right:2vw;bottom:2vh;margin:0;max-width:min(520px,60vw);max-height:70vh;overflow:auto;z-index:30;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 }
+/* 📺 크게 틀기: 메뉴·설명을 숨기고 게임만 화면 가득 */
+#tvbar{display:none}
+#tvstart{position:fixed;inset:0;z-index:60;background:var(--deep);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center;padding:20px}
+#tvstart b{font-size:clamp(24px,6vmin,64px)}
+#tvstart button{background:var(--accent);color:#fff;border:none;border-radius:22px;padding:3vmin 7vmin;font-size:clamp(22px,5vmin,52px);font-weight:900}
+body.tv .chrome-banner,body.tv header,body.tv footer,body.tv .nav,body.tv .talk,body.tv .lv,body.tv .g-how{display:none!important}
+body.tv #tvbar{display:flex;position:fixed;right:1vw;top:1vh;z-index:40;gap:.5vw}
+#tvbar button{background:rgba(38,69,56,.85);color:#fff;border:none;border-radius:12px;font-weight:800;font-size:clamp(13px,2.4vh,24px);padding:1vh 1.2vw;min-width:44px}
+@media (orientation:landscape) and (min-width:700px){
+ body.tv .wrap{padding:1vh 1vw}
+ body.tv .wrap>.panel{padding:.6vh 1vw}
+ body.tv .panel>.center{justify-content:flex-start;min-height:6vh}
+ body.tv .g-title{font-size:clamp(15px,3.2vh,36px)}
+ body.tv .stage{margin-top:0;gap:1cqh}
+ body.tv .q{font-size:clamp(17px,6cqh,70px)}
+ body.tv .dark{width:min(99cqw,110cqh);height:82.5cqh}
+ body.tv .dark.night{width:min(99cqw,106cqh);height:79.5cqh}
+}
 </style></head><body>
 <div class="chrome-banner">🌐 이 카드는 <b>Chrome 브라우저</b>에서 가장 잘 작동해요!<br>카카오톡 인앱 브라우저에서는<br>(우측 상단 ⋮ 메뉴 → "Chrome으로 열기"를 눌러주세요)</div>
 <header>
@@ -208,6 +226,7 @@ const week=n=>D.weeks.find(w=>w.n===n);
 /* 라우팅: #w1/card, #w1/g1 */
 function route(){hush();clearTimeout(route.t);const m=location.hash.match(/^#w(\d)\/(card|g[1-9])$/);const w=m&&week(+m[1]);const main=$('#main'),nav=$('#nav');
  document.body.classList.toggle('game',!!w&&m[2]!=='card');
+ tvbar(w,m&&m[2]);
  if(!w){nav.innerHTML='';nav.className='';$('#label').textContent='🗺️ 곰 사냥 지도';return home(main)}
  $('#label').textContent=`📘 ${w.n}주차 · ${w.sub}`;
  const v=m[2];nav.className='nav';
@@ -220,9 +239,19 @@ function route(){hush();clearTimeout(route.t);const m=location.hash.match(/^#w(\
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 /* 📺 크게: 전체화면 + 가로 고정(지원하는 기기만) */
 function toast(t){$$('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
-async function big(){if(document.fullscreenElement)return document.exitFullscreen();
+let tvOn=false;
+async function big(){tvOn=true;route();
  try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}
  setTimeout(()=>{if(matchMedia('(orientation:portrait)').matches)toast('📱 휴대폰을 가로로 돌리면 크게 보여요 (화면 자동회전 켜기)')},400)}
+function small(){tvOn=false;if(document.fullscreenElement)document.exitFullscreen();route()}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&tvOn){tvOn=false;route()}});
+function tvbar(w,v){let bar=$('#tvbar');if(!bar){bar=document.createElement('div');bar.id='tvbar';document.body.appendChild(bar)}
+ const on=tvOn&&!!w&&v!=='card';document.body.classList.toggle('tv',on);if(!on){bar.innerHTML='';return}
+ const i=+v[1],n=w.games.length,to=k=>`#w${w.n}/g${(k-1+n)%n+1}`;
+ bar.innerHTML=`<button data-h="" title="지도">🗺️</button><button data-h="${to(i-1)}" title="이전 게임">◀</button><button data-h="${v==='g'+i?'#w'+w.n+'/g'+i:''}" title="처음부터">${i} / ${n} ↺</button><button data-h="${to(i+1)}" title="다음 게임">▶</button><button data-x title="작게">✕</button>`;
+ $$('[data-h]',bar).forEach(b=>b.onclick=()=>{if(location.hash===b.dataset.h)route();else location.hash=b.dataset.h});$('[data-x]',bar).onclick=small}
+/* 주소에 ?tv 를 붙이면 '크게 시작' 화면부터 열림 (전체화면은 한 번 눌러야 켜짐) */
+function tvStart(){if(!/[?&]tv\b/.test(location.search))return;const d=document.createElement('div');d.id='tvstart';d.innerHTML='<b>🐻 We\'re Going on a Bear Hunt</b><button>▶ 화면 크게 시작</button><div>끝내려면 ✕ 또는 Esc</div>';document.body.appendChild(d);$('button',d).onclick=()=>{d.remove();unlock();big()}}
 function home(main){
  main.innerHTML=`<div class="wrap wide"><img class="map-cover" src="${src('@cover')}" alt="책 표지"><p class="center" style="margin:12px 0 4px;font-weight:800;color:var(--deep)">주차를 눌러 곰 사냥을 떠나요!</p><div class="map">${[1,2,3,4].map(n=>{const w=week(n);return (w?`<button class="stop" data-w="${n}"><img class="pic" src="${src(w.art.photo)}" alt=""><div><b>${w.emoji} ${n}주차</b><span>${w.short}<br>게임 ${w.games.length}개</span></div></button>`:`<div class="stop locked"><div class="pic">🔒</div><div><b>${n}주차</b><span>수업 후에 열려요</span></div></div>`)+(n<4?'<div class="paws">🐾🐾</div>':'')}).join('')}</div></div>`;
  $$('[data-w]',main).forEach(b=>b.onclick=()=>location.hash=`#w${b.dataset.w}/g1`);
@@ -340,5 +369,5 @@ const GAMES={
 /* 선생님용: ←/→ 이동, F 전체화면 */
 if(D.teacher)document.addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const b=$$('.tabs button').length?$$('.tabs button'):$$('#nav [data-go]').slice(1);const i=b.findIndex(x=>x.classList.contains('active'));const n=b[i+(e.key==='ArrowRight'?1:-1)];if(n)n.click()}});
-route();
+route();tvStart();
 </script></body></html>
