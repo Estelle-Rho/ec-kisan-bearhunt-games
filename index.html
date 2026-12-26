@@ -224,7 +224,7 @@ const exBox=([en,kr])=>`<div class="ex"><div><b>"${en}"</b><span>${kr}</span></d
 const week=n=>D.weeks.find(w=>w.n===n);
 
 /* 라우팅: #w1/card, #w1/g1 */
-function route(){hush();clearTimeout(route.t);const m=location.hash.match(/^#w(\d)\/(card|g[1-9])$/);const w=m&&week(+m[1]);const main=$('#main'),nav=$('#nav');
+function route(){hush();clearTimeout(route.t);const m=location.hash.match(/^#w(\d)\/(card|g[1-9])$/);const w=m&&+m[1]<=(D.open||4)&&week(+m[1]);const main=$('#main'),nav=$('#nav');
  document.body.classList.toggle('game',!!w&&m[2]!=='card');
  tvbar(w,m&&m[2]);
  if(!w){nav.innerHTML='';nav.className='';$('#label').textContent='🗺️ 곰 사냥 지도';return home(main)}
@@ -253,7 +253,7 @@ function tvbar(w,v){let bar=$('#tvbar');if(!bar){bar=document.createElement('div
 /* 주소에 ?tv 를 붙이면 '크게 시작' 화면부터 열림 (전체화면은 한 번 눌러야 켜짐) */
 function tvStart(){if(!/[?&]tv\b/.test(location.search))return;const d=document.createElement('div');d.id='tvstart';d.innerHTML='<b>🐻 We\'re Going on a Bear Hunt</b><button>▶ 화면 크게 시작</button><div>끝내려면 ✕ 또는 Esc</div>';document.body.appendChild(d);$('button',d).onclick=()=>{d.remove();unlock();big()}}
 function home(main){
- main.innerHTML=`<div class="wrap wide"><img class="map-cover" src="${src('@cover')}" alt="책 표지"><p class="center" style="margin:12px 0 4px;font-weight:800;color:var(--deep)">주차를 눌러 곰 사냥을 떠나요!</p><div class="map">${[1,2,3,4].map(n=>{const w=n<=(D.open||4)||/[?&]all\b/.test(location.search)?week(n):null;return (w?`<button class="stop" data-w="${n}"><img class="pic" src="${src(w.art.photo)}" alt=""><div><b>${w.emoji} ${n}주차</b><span>${w.short}<br>게임 ${w.games.length}개</span></div></button>`:`<div class="stop locked"><div class="pic">🔒</div><div><b>${n}주차</b><span>수업 후에 열려요</span></div></div>`)+(n<4?'<div class="paws">🐾🐾</div>':'')}).join('')}</div></div>`;
+ main.innerHTML=`<div class="wrap wide"><img class="map-cover" src="${src('@cover')}" alt="책 표지"><p class="center" style="margin:12px 0 4px;font-weight:800;color:var(--deep)">주차를 눌러 곰 사냥을 떠나요!</p><div class="map">${[1,2,3,4].map(n=>{const w=n<=(D.open||4)?week(n):null;return (w?`<button class="stop" data-w="${n}"><img class="pic" src="${src(w.art.photo)}" alt=""><div><b>${w.emoji} ${n}주차</b><span>${w.short}<br>게임 ${w.games.length}개</span></div></button>`:`<div class="stop locked"><div class="pic">🔒</div><div><b>${n}주차</b><span>수업 후에 열려요</span></div></div>`)+(n<4?'<div class="paws">🐾🐾</div>':'')}).join('')}</div></div>`;
  $$('[data-w]',main).forEach(b=>b.onclick=()=>location.hash=`#w${b.dataset.w}/g1`);
 }
 function talk(w){return w.talk?`<details class="talk" open><summary>👩‍🏫 Teacher Talk</summary><ul>${w.talk.map(([e,k])=>`<li data-say="${esc(e)}">${e}<span>${k}</span></li>`).join('')}</ul></details>`:''}
